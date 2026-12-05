@@ -1,5 +1,6 @@
 """Enphase Gateway authentication module."""
 
+import asyncio
 import json
 import logging
 from pathlib import Path
@@ -346,7 +347,10 @@ class EnphaseTokenAuth(GatewayAuth):
     async def _fetch_enphase_token(self) -> str:
         """Fetch the Enphase token from Enlighten."""
         _LOGGER.debug("Fetching new token from Enlighten.")
-        _async_client = httpx.AsyncClient(verify=True, timeout=10.0)
+        # Loading the TLS trust store blocks; keep that work off the event loop.
+        _async_client = await asyncio.to_thread(
+            httpx.AsyncClient, verify=True, timeout=10.0
+        )
 
         async with _async_client as async_client:
             # retrieve session id from enlighten
