@@ -91,11 +91,14 @@ async def async_post(
 
     """
     for attempt in range(1, retries+2):
-        _base_msg = f"HTTP GET Attempt #{attempt}: {url}"
+        _base_msg = f"HTTP POST Attempt #{attempt}: {url}"
         try:
             resp = await async_client.post(url, **kwargs)
             _LOGGER.debug(
-                f"Response: HTTP POST #{attempt}: {resp}: {resp.text}"
+                "HTTP POST Attempt #%d: Response status: %d, length: %d bytes",
+                attempt,
+                resp.status_code,
+                len(resp.content),
             )
             if raise_for_status:
                 resp.raise_for_status()
@@ -107,7 +110,4 @@ async def async_post(
                 await asyncio.sleep(attempt * 0.10)
                 continue
         else:
-            _LOGGER.debug(
-                f"{_base_msg}: Response: {resp}: length: {len(resp.text)}"
-            )
             return resp
