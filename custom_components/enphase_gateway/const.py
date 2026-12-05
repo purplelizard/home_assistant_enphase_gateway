@@ -45,7 +45,6 @@ ALLOWED_ENDPOINTS = [
 CONF_SERIAL_NUM = "serial_num"
 CONF_USE_TOKEN_AUTH = "use_token_auth"
 CONF_TOKEN_RAW = "token_raw"
-CONF_CACHE_TOKEN = "cache_token"
 CONF_EXPOSE_TOKEN = "expose_token"
 CONF_EXPOSURE_PATH = "exposure_path"
 CONF_GET_INVERTERS = "get_inverters"

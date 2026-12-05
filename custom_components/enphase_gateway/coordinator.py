@@ -91,7 +91,6 @@ class GatewayReaderUpdateCoordinator(DataUpdateCoordinator):
                 username=self.username,
                 password=self.password,
                 token=token,
-                cache_token=False,
                 auto_renewal=False,
             )
             # TODO check method if applicable

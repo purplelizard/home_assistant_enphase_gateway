@@ -23,7 +23,7 @@ from homeassistant.const import (
 from .gateway_reader import GatewayReader
 from .exceptions import CannotConnect
 from .const import (
-    DOMAIN, CONF_SERIAL_NUM, CONF_CACHE_TOKEN, CONF_USE_LEGACY_NAME,
+    DOMAIN, CONF_SERIAL_NUM, CONF_USE_LEGACY_NAME,
     CONF_ENCHARGE_ENTITIES, CONFIG_FLOW_USER_ERROR, CONF_INVERTERS,
     ALLOWED_ENDPOINTS,
 )
@@ -390,13 +390,6 @@ class GatewayOptionsFlow(config_entries.OptionsFlow):
                 vol.Optional(
                     CONF_ENCHARGE_ENTITIES,
                     default=options.get(CONF_ENCHARGE_ENTITIES)
-                ): bool,
-            })
-        if CONF_CACHE_TOKEN in options_keys:
-            schema.update({
-                vol.Optional(
-                    CONF_CACHE_TOKEN,
-                    default=options.get(CONF_CACHE_TOKEN)
                 ): bool,
             })
         return vol.Schema(schema)

@@ -129,8 +129,6 @@ class GatewayReader:
         username: str | None = None,
         password: str | None = None,
         token: str | None = None,
-        cache_token: bool = False,
-        cache_path: str | None = None,
         auto_renewal: bool = True,
     ) -> None:
         """Authenticate to the Enphase gateway based on firmware version."""
@@ -149,8 +147,6 @@ class GatewayReader:
                     enlighten_password=password,
                     gateway_serial_num=self._info.serial_number,
                     token_raw=token,
-                    cache_token=cache_token,
-                    cache_filepath=cache_path,
                     auto_renewal=auto_renewal,
                 )
         else:

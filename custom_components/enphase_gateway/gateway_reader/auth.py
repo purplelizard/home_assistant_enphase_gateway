@@ -1,9 +1,7 @@
 """Enphase Gateway authentication module."""
 
 import asyncio
-import json
 import logging
-from pathlib import Path
 from datetime import datetime, timezone, timedelta
 from abc import abstractmethod, abstractproperty
 
@@ -25,8 +23,6 @@ from .exceptions import (
 
 
 _LOGGER = logging.getLogger(__name__)
-
-BASE_DIR = Path(__file__).resolve().parent
 
 
 class GatewayAuth:
@@ -119,10 +115,6 @@ class EnphaseTokenAuth(GatewayAuth):
         Gateway serial number.
     token_raw : str, optional
         Enphase token.
-    cache_token : bool, default=False
-        Cache the token.
-    cache_filepath : str, default="token.json"
-        Cache filepath.
     auto_renewal : bool, default=True,
         Auto renewal of the token. Defaults to False if the arguments
         'enlighten_username', 'enlighten_password' and 'gateway_serial_num'
@@ -155,8 +147,6 @@ class EnphaseTokenAuth(GatewayAuth):
             enlighten_password: str | None = None,
             gateway_serial_num: str | None = None,
             token_raw: str | None = None,
-            cache_token: bool = False,
-            cache_filepath: str | None = "token.json",
             auto_renewal: bool = True,
             stale_token_threshold: timedelta = timedelta(days=30)
     ) -> None:
@@ -166,14 +156,9 @@ class EnphaseTokenAuth(GatewayAuth):
         self._enlighten_password = enlighten_password
         self._gateway_serial_num = gateway_serial_num
         self._token = token_raw
-        self._cache_token = cache_token
-        self._cache_filepath = cache_filepath
         self._stale_token_threshold = stale_token_threshold
         self._enlighten_credentials = False
         self._cookies = None
-
-        if self._cache_filepath:
-            self._cache_filepath = Path(self._cache_filepath).resolve()
 
         if enlighten_username and enlighten_password and gateway_serial_num:
             self._enlighten_credentials = True
@@ -244,7 +229,7 @@ class EnphaseTokenAuth(GatewayAuth):
             _LOGGER.debug(
                 "Token not found - setting up token for authentication"
             )
-            await self._setup_token(async_client)
+            await self._setup_token()
 
         if self.is_stale:
             if self._auto_renewal:
@@ -300,30 +285,16 @@ class EnphaseTokenAuth(GatewayAuth):
             self._cookies = None
             self.update(async_client)
 
-    async def _setup_token(self, async_client: httpx.AsyncClient) -> None:
-        """Set up the initial Enphase token."""
-        if self._cache_token:
-            token = await self._load_token_from_cache()
-            cookies = await self._check_jwt(
-                async_client,
-                token,
-                fail_silent=True
-            )
-            if token and cookies:
-                self._token = token
-                self._cookies = cookies
-
-        if not self._token:
-            try:
-                token = await self._fetch_enphase_token()
-            except httpx.TransportError as err:
-                raise err
-            except httpx.HTTPError as err:
-                raise TokenRetrievalError(
-                    "Could not retrieve a new token from Enlighten"
-                ) from err
-            else:
-                self._token = token
+    async def _setup_token(self) -> None:
+        """Fetch the initial Enphase token when one was not supplied."""
+        try:
+            self._token = await self._fetch_enphase_token()
+        except httpx.TransportError as err:
+            raise err
+        except httpx.HTTPError as err:
+            raise TokenRetrievalError(
+                "Could not retrieve a new token from Enlighten"
+            ) from err
 
         if not self._token:
             raise GatewayAuthenticationError(
@@ -407,7 +378,6 @@ class EnphaseTokenAuth(GatewayAuth):
             self,
             async_client: httpx.AsyncClient,
             token: str,
-            fail_silent=False
     ) -> None:
         """Check if the jwt token is valid.
 
@@ -420,8 +390,6 @@ class EnphaseTokenAuth(GatewayAuth):
         """
         _LOGGER.debug("Validating token using the 'auth/check_jwt' endpoint.")
         if token is None:
-            if fail_silent:
-                return None
             raise InvalidTokenError(f"Invalid token: '{token[:9]}...'")
 
         try:
@@ -435,16 +403,12 @@ class EnphaseTokenAuth(GatewayAuth):
         except httpx.HTTPStatusError as err:
             if resp.status_code == 401:
                 _LOGGER.debug(f"Error while checking token: {err}")
-                if fail_silent:
-                    return None
                 raise InvalidTokenError(
                     f"Invalid token: '{token[:9]}...'"
                 ) from err
 
         except httpx.TransportError as err:
             _LOGGER.debug(f"Transport Error while checking token: {err}")
-            if fail_silent:
-                return None
             raise GatewayCommunicationError(
                 "Error trying to validate token: {err}",
                 request=err.request,
@@ -458,30 +422,4 @@ class EnphaseTokenAuth(GatewayAuth):
                 return resp.cookies
             else:
                 _LOGGER.debug(f"Invalid token: '{token[:9]}...'")
-                if fail_silent:
-                    return None
                 raise InvalidTokenError(f"Invalid token: '{token[:9]}...'")
-
-    async def _token_refreshed(self):
-        """Signal for refreshed token."""
-        if self._cache_token:
-            self._save_token_to_cache(self.token)
-
-    async def _load_token_from_cache(self) -> str | None:
-        """Return the cached token."""
-        if filepath := self._cache_filepath.is_file():
-            with filepath.open() as f:
-                token_json = json.load(f)
-            return token_json.get("EnphaseToken")
-
-        _LOGGER.debug(
-            f"Error loading token from cache: {self._cache_filepath}"
-        )
-        return None
-
-    async def _save_token_to_cache(self, token_raw: str) -> None:
-        """Add the token to the cache."""
-        token_json = {"EnphaseToken": token_raw}
-        filepath = self._cache_filepath
-        with filepath.open("w+") as f:
-            json.dump(token_json, f)

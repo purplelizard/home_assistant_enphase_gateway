@@ -28,8 +28,7 @@
         "title": "{gateway_type} Configuration",
         "data": {
           "inverters_config": "Inverter entities",
-          "encharge_entities": "Enable detailed Entities for ENCHARGE batteries",
-          "cache_token": "Cache the Enphase token"
+          "encharge_entities": "Enable detailed Entities for ENCHARGE batteries"
         }
       }
     }
@@ -41,8 +40,7 @@
         "description": "Configure the Integration",
         "data": {
           "inverters_config": "Inverter entities",
-          "encharge_entities": "Enable detailed Entities for ENCHARGE batteries",
-          "cache_token": "Cache the Enphase Token"
+          "encharge_entities": "Enable detailed Entities for ENCHARGE batteries"
         }
       }
     }
